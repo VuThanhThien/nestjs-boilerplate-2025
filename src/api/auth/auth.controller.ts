@@ -1,7 +1,7 @@
 import { CurrentUser } from '@/decorators/current-user.decorator';
 import { ApiAuth, ApiPublic } from '@/decorators/http.decorators';
-import { Body, Controller, Get, Post } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
 import { LoginReqDto } from './dto/login.req.dto';
 import { LoginResDto } from './dto/login.res.dto';
@@ -9,6 +9,7 @@ import { RefreshReqDto } from './dto/refresh.req.dto';
 import { RefreshResDto } from './dto/refresh.res.dto';
 import { RegisterReqDto } from './dto/register.req.dto';
 import { RegisterResDto } from './dto/register.res.dto';
+import { VerifyEmailReqDto } from './dto/verify-email.req.dto';
 import { JwtPayloadType } from './types/jwt-payload.type';
 
 @ApiTags('auth')
@@ -23,12 +24,23 @@ export class AuthController {
     type: LoginResDto,
     summary: 'Sign in',
   })
+  @ApiOperation({
+    operationId: 'signInWithEmail',
+    summary: 'Sign in with email',
+  })
   @Post('email/login')
   async signIn(@Body() userLogin: LoginReqDto): Promise<LoginResDto> {
     return await this.authService.signIn(userLogin);
   }
 
-  @ApiPublic()
+  @ApiPublic({
+    type: RegisterResDto,
+    summary: 'Register',
+  })
+  @ApiOperation({
+    operationId: 'registerWithEmail',
+    summary: 'Register with email',
+  })
   @Post('email/register')
   async register(@Body() dto: RegisterReqDto): Promise<RegisterResDto> {
     return await this.authService.register(dto);
@@ -38,6 +50,10 @@ export class AuthController {
     summary: 'Logout',
     errorResponses: [400, 401, 403, 500],
   })
+  @ApiOperation({
+    operationId: 'logout',
+    summary: 'Logout',
+  })
   @Post('logout')
   async logout(@CurrentUser() userToken: JwtPayloadType): Promise<void> {
     await this.authService.logout(userToken);
@@ -45,6 +61,10 @@ export class AuthController {
 
   @ApiPublic({
     type: RefreshResDto,
+    summary: 'Refresh token',
+  })
+  @ApiOperation({
+    operationId: 'refreshToken',
     summary: 'Refresh token',
   })
   @Post('refresh')
@@ -71,9 +91,13 @@ export class AuthController {
   }
 
   @ApiPublic()
+  @ApiOperation({
+    operationId: 'verifyEmail',
+    summary: 'Verify email',
+  })
   @Get('verify/email')
-  async verifyEmail() {
-    return 'verify-email';
+  async verifyEmail(@Query() dto: VerifyEmailReqDto) {
+    return await this.authService.verifyEmail(dto);
   }
 
   @ApiPublic()

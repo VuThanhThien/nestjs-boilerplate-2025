@@ -1,5 +1,6 @@
 import { PostEntity } from '@/api/post/entities/post.entity';
 import { Uuid } from '@/common/types/common.type';
+import { UserStatus } from '@/constants/entity.enum';
 import { AbstractEntity } from '@/database/entities/abstract.entity';
 import { hashPassword as hashPass } from '@/utils/password.util';
 import {
@@ -28,6 +29,8 @@ export class UserEntity extends AbstractEntity {
   @Column({
     length: 50,
     nullable: true,
+    type: 'varchar',
+    name: 'username',
   })
   @Index('UQ_user_username', {
     where: '"deleted_at" IS NULL',
@@ -35,18 +38,39 @@ export class UserEntity extends AbstractEntity {
   })
   username: string;
 
-  @Column()
+  @Column({
+    type: 'varchar',
+    name: 'email',
+  })
   @Index('UQ_user_email', { where: '"deleted_at" IS NULL', unique: true })
   email!: string;
 
-  @Column()
+  @Column({
+    type: 'varchar',
+    name: 'password',
+  })
   password!: string;
 
-  @Column({ default: '' })
+  @Column({
+    type: 'varchar',
+    default: '',
+    name: 'bio',
+  })
   bio?: string;
 
-  @Column({ default: '' })
+  @Column({
+    type: 'text',
+    default: '',
+    name: 'image',
+  })
   image?: string;
+
+  @Column({
+    type: 'varchar',
+    default: UserStatus.INACTIVE,
+    name: 'status',
+  })
+  status: UserStatus;
 
   @DeleteDateColumn({
     name: 'deleted_at',

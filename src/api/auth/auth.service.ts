@@ -3,6 +3,7 @@ import { Branded } from '@/common/types/types';
 import { AllConfigType } from '@/config/config.type';
 import { SYSTEM_USER_ID } from '@/constants/app.constant';
 import { CacheKey } from '@/constants/cache.constant';
+import { UserStatus } from '@/constants/entity.enum';
 import { ErrorCode } from '@/constants/error-code.constant';
 import { JobName, QueueName } from '@/constants/job.constant';
 import { ValidationException } from '@/exceptions/validation.exception';
@@ -10,7 +11,12 @@ import { createCacheKey } from '@/utils/cache.util';
 import { verifyPassword } from '@/utils/password.util';
 import { InjectQueue } from '@nestjs/bullmq';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
-import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { randomStringGenerator } from '@nestjs/common/utils/random-string-generator.util';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -29,6 +35,7 @@ import { RefreshReqDto } from './dto/refresh.req.dto';
 import { RefreshResDto } from './dto/refresh.res.dto';
 import { RegisterReqDto } from './dto/register.req.dto';
 import { RegisterResDto } from './dto/register.res.dto';
+import { VerifyEmailReqDto } from './dto/verify-email.req.dto';
 import { JwtPayloadType } from './types/jwt-payload.type';
 import { JwtRefreshPayloadType } from './types/jwt-refresh-payload.type';
 
@@ -63,13 +70,17 @@ export class AuthService {
     const { email, password } = dto;
     const user = await this.userRepository.findOne({
       where: { email },
-      select: ['id', 'email', 'password'],
+      select: ['id', 'email', 'password', 'status'],
     });
 
     const isPasswordValid =
       user && (await verifyPassword(password, user.password));
 
     if (!isPasswordValid) {
+      throw new UnauthorizedException();
+    }
+
+    if (user.status !== UserStatus.ACTIVE) {
       throw new UnauthorizedException();
     }
 
@@ -114,6 +125,7 @@ export class AuthService {
       password: dto.password,
       createdBy: SYSTEM_USER_ID,
       updatedBy: SYSTEM_USER_ID,
+      status: UserStatus.INACTIVE,
     });
 
     await user.save();
@@ -273,5 +285,20 @@ export class AuthService {
       refreshToken,
       tokenExpires,
     } as Token;
+  }
+
+  async verifyEmail(dto: VerifyEmailReqDto): Promise<void> {
+    const { token } = dto;
+    const payload = await this.jwtService.verifyAsync(token, {
+      secret: this.configService.getOrThrow('auth.confirmEmailSecret', {
+        infer: true,
+      }),
+    });
+    const user = await this.userRepository.findOneBy({ id: payload.id });
+    if (!user) {
+      throw new NotFoundException();
+    }
+    await this.userRepository.update(user.id, { status: UserStatus.ACTIVE });
+    return;
   }
 }

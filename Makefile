@@ -21,7 +21,7 @@ docker-up: ## Start all Docker containers
 	docker compose -f docker-compose.local.yml up -d
 
 docker-down: ## Stop all Docker containers
-	docker compose -f docker-compose.local.yml down
+	docker compose -f docker-compose.local.yml down -v
 
 docker-restart: ## Restart all Docker containers
 	docker compose -f docker-compose.local.yml restart
@@ -52,8 +52,12 @@ db-rollback: ## Rollback last migration
 db-show: ## Show migration status
 	pnpm migration:show
 
-db-generate: ## Generate new migration
-	pnpm migration:generate
+db-generate: ## Generate new migration (usage: make db-generate name=Migrationname)
+	@if [ -z "$(name)" ]; then \
+		echo "Error: name parameter is required. Usage: make db-generate name=Migrationname"; \
+		exit 1; \
+	fi
+	pnpm migration:generate src/database/migrations/$(name)
 
 db-seed: ## Run database seeds
 	pnpm seed:run
